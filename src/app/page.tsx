@@ -1,9 +1,11 @@
 "use client";
 
-import { useState, useCallback } from "react";
-import { Person, initialFamilyData } from "@/data/familyData";
+import { useState, useCallback, useEffect, useRef } from "react";
+import { useRouter } from "next/navigation";
+import { Person } from "@/data/familyData";
 import FamilyTree from "@/components/FamilyTree";
 import PersonForm from "@/components/PersonForm";
+import { useAuth } from "@/components/AuthProvider";
 
 function syncSpouses(
   people: Person[],
@@ -30,9 +32,48 @@ function syncSpouses(
 }
 
 export default function Home() {
-  const [people, setPeople] = useState<Person[]>(initialFamilyData);
+  const { user, loading, logout } = useAuth();
+  const router = useRouter();
+  const [people, setPeople] = useState<Person[]>([]);
+  const [dataLoaded, setDataLoaded] = useState(false);
   const [formOpen, setFormOpen] = useState(false);
   const [editTarget, setEditTarget] = useState<Person | null>(null);
+  const saveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Redirect to login if not authenticated
+  useEffect(() => {
+    if (!loading && !user) {
+      router.replace("/login");
+    }
+  }, [user, loading, router]);
+
+  // Load family data from API on mount
+  useEffect(() => {
+    if (!user) return;
+    fetch("/api/family")
+      .then((res) => res.json())
+      .then((data) => {
+        setPeople(data.familyData ?? []);
+        setDataLoaded(true);
+      })
+      .catch(() => setDataLoaded(true));
+  }, [user]);
+
+  // Auto-save family data to API whenever people changes (admin only, debounced)
+  useEffect(() => {
+    if (!dataLoaded || !user || user.role !== "admin") return;
+    if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
+    saveTimeoutRef.current = setTimeout(() => {
+      fetch("/api/family", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ familyData: people }),
+      }).catch(console.error);
+    }, 800);
+    return () => {
+      if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
+    };
+  }, [people, dataLoaded, user]);
 
   const openAdd = () => {
     setEditTarget(null);
@@ -53,12 +94,10 @@ export default function Home() {
       const existing = prev.find((p) => p.id === saved.id);
       if (existing) {
         const oldSpouseIds = existing.spouseIds ?? [];
-        const updated = syncSpouses(prev, saved, oldSpouseIds);
-        return updated;
+        return syncSpouses(prev, saved, oldSpouseIds);
       }
       const withNew = [...prev, saved];
-      const oldSpouseIds: string[] = [];
-      return syncSpouses(withNew, saved, oldSpouseIds);
+      return syncSpouses(withNew, saved, []);
     });
     setFormOpen(false);
     setEditTarget(null);
@@ -82,6 +121,14 @@ export default function Home() {
     setFormOpen(false);
     setEditTarget(null);
   };
+
+  if (loading || !user) {
+    return (
+      <div className="min-h-screen bg-gray-950 flex items-center justify-center">
+        <div className="text-gray-400 text-lg">Loading…</div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col h-screen bg-gray-50">
@@ -108,13 +155,30 @@ export default function Home() {
             </div>
           </div>
 
-          <button
-            onClick={openAdd}
-            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-gradient-to-r from-violet-500 to-blue-500 text-white text-sm font-semibold hover:from-violet-600 hover:to-blue-600 transition-colors shadow-sm"
-          >
-            <span className="text-base leading-none">+</span>
-            Add Person
-          </button>
+          <div className="flex items-center gap-3">
+            {user.role === "admin" && (
+              <button
+                onClick={() => router.push("/admin")}
+                className="px-3 py-1.5 rounded-lg bg-purple-100 text-purple-700 text-xs font-medium hover:bg-purple-200 transition-colors"
+              >
+                Admin
+              </button>
+            )}
+            <span className="text-sm text-gray-500">{user.username}</span>
+            <button
+              onClick={logout}
+              className="px-3 py-1.5 rounded-lg bg-gray-100 text-gray-600 text-xs font-medium hover:bg-gray-200 transition-colors"
+            >
+              Sign Out
+            </button>
+            <button
+              onClick={openAdd}
+              className="flex items-center gap-2 px-4 py-2 rounded-lg bg-gradient-to-r from-violet-500 to-blue-500 text-white text-sm font-semibold hover:from-violet-600 hover:to-blue-600 transition-colors shadow-sm"
+            >
+              <span className="text-base leading-none">+</span>
+              Add Person
+            </button>
+          </div>
         </div>
 
         <div className="flex items-center gap-5 mt-2 text-xs text-gray-500">

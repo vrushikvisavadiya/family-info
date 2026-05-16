@@ -6,6 +6,8 @@ export type Person = {
   fatherId?: string;
   motherId?: string;
   spouseIds?: string[];
+  userId?: string; // linked user account (if any)
+  dob?: string; // date of birth (ISO string)
 };
 
 export const initialFamilyData: Person[] = [

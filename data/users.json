@@ -1,0 +1,41 @@
+{
+  "users": [
+    {
+      "id": "1777818693592",
+      "username": "admin",
+      "email": "admin@familytree.local",
+      "password": "$2b$12$4RhYl/TQFoSP6.gFpijPjunLilut5BdMO9fuRbW3WItXB5/3CyYEe",
+      "role": "admin",
+      "familyData": [
+        {
+          "id": "1777819039856",
+          "name": "Parshotambhai Visavadiya",
+          "gender": "male",
+          "image": "https://api.dicebear.com/7.x/avataaars/svg?seed=Parshotambhai%20Visavadiya&backgroundColor=b6e3f4",
+          "spouseIds": [
+            "1777819054088"
+          ]
+        },
+        {
+          "id": "1777819054088",
+          "name": "Jayabhen Visavadiya",
+          "gender": "female",
+          "image": "https://api.dicebear.com/7.x/avataaars/svg?seed=Jayabhen%20Visavadiya&backgroundColor=ffd5dc",
+          "spouseIds": [
+            "1777819039856"
+          ]
+        },
+        {
+          "id": "1777819381864",
+          "name": "dipen",
+          "gender": "male",
+          "image": "https://api.dicebear.com/7.x/avataaars/svg?seed=dipen&backgroundColor=b6e3f4",
+          "fatherId": "1777819039856",
+          "motherId": "1777819054088",
+          "spouseIds": []
+        }
+      ],
+      "createdAt": "2026-05-03T14:31:33.592Z"
+    }
+  ]
+}
